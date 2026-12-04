@@ -102,7 +102,7 @@ flowchart LR
     WS --> DB
     WEB -- writes token --> CACHE
     WS -- reads token --> CACHE
-    UA <-. "audio / video (WebRTC, peer-to-peer)" .-> UB
+    UA <-. "audio / video - WebRTC, peer-to-peer" .-> UB
 ```
 
 | Part | What it does | Why |
@@ -282,7 +282,7 @@ sequenceDiagram
     else Bob online
         S-->>B: call:offer {from: Alice, fromName, sdp, media}
         B->>B: show incoming-call popup + ringtone
-        Note over A,B: ICE candidates (network addresses) flow both ways<br/>as call:ice; Bob queues them until he accepts
+        Note over A,B: ICE candidates (network addresses) flow both ways as call:ice.<br/>Bob queues them until he accepts.
         alt Bob accepts
             B->>B: getUserMedia, setRemoteDescription(offer), createAnswer
             B->>S: call:answer {to: Alice, sdp}
