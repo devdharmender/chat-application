@@ -31,6 +31,7 @@ A one-to-one chat app built on **Laravel 13** with a **Ratchet WebSocket server*
 10. [Testing calls locally](#10-testing-calls-locally)
 11. [Troubleshooting](#11-troubleshooting)
 12. [Deploying to production](#12-deploying-to-production)
+13. [Clone and use it — step by step](#13-clone-and-use-it--step-by-step)
 
 ---
 
@@ -477,3 +478,136 @@ Socket server output (connections, auth, errors) is printed in the `chat:serve` 
 3. **TURN server** for calls across networks (e.g. coturn or a hosted service) → `CHAT_TURN_URL`, `CHAT_TURN_USERNAME`, `CHAT_TURN_CREDENTIAL`.
 
 4. **One socket server process.** Online users and connections live in that process's memory, so run a single `chat:serve`. Scaling to several would need a shared pub/sub (e.g. Redis) between them.
+
+---
+
+## 13. Clone and use it — step by step
+
+### Part A — Install
+
+**Step 1. Install the tools** (once per computer)
+
+| Tool | Version | Check with | Windows tip |
+|---|---|---|---|
+| PHP | 8.3 or newer | `php -v` | XAMPP includes PHP and MySQL |
+| Composer | 2.x | `composer -V` | https://getcomposer.org/download |
+| MySQL / MariaDB | any recent | — | Start it from the XAMPP Control Panel |
+| Git | any | `git --version` | https://git-scm.com |
+| Node.js | 20+ (optional) | `node -v` | Only needed for `composer run dev` |
+
+**Step 2. Clone the project**
+
+```bash
+git clone https://github.com/devdharmender/chat-application.git
+cd chat-application
+```
+
+**Step 3. Install PHP packages**
+
+```bash
+composer install
+```
+
+**Step 4. Create the `.env` file and app key**
+
+```bash
+cp .env.example .env        # Windows CMD: copy .env.example .env
+php artisan key:generate
+```
+
+**Step 5. Create the database**
+
+Make sure MySQL is running, then create an empty database named `websoket`. Use phpMyAdmin (http://localhost/phpmyadmin → *New*), or:
+
+```bash
+mysql -u root -e "CREATE DATABASE websoket CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+```
+
+If your MySQL user or password is not `root` with an empty password, edit these lines in `.env`:
+
+```env
+DB_DATABASE=websoket
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+**Step 6. Create the tables**
+
+```bash
+php artisan migrate
+```
+
+**Step 7. Create users to chat with**
+
+There is no sign-up page, so create users from the terminal (repeat for each person):
+
+```bash
+php artisan tinker --execute="App\Models\User::create(['name' => 'Alice', 'email' => 'alice@example.com', 'password' => 'secret123']);"
+php artisan tinker --execute="App\Models\User::create(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => 'secret123']);"
+```
+
+The password is hashed automatically.
+
+### Part B — Run
+
+**Step 8. Start both servers.** Open **two terminals** in the project folder and leave both running:
+
+```bash
+# terminal 1 – the website
+php artisan serve
+```
+
+```bash
+# terminal 2 – the real-time socket server
+php artisan chat:serve
+```
+
+You should see `Chat WebSocket server running on ws://0.0.0.0:8080` in terminal 2.
+
+> Shortcut: if Node.js is installed, run `npm install` once, then `composer run dev` starts everything in one terminal.
+
+### Part C — Use
+
+**Step 9. Log in as two people**
+
+1. Open **http://localhost:8000** → log in as **alice@example.com** / `secret123`.
+2. Open an **Incognito / private window** → http://localhost:8000 → log in as **bob@example.com** / `secret123`.
+   (A private window is needed because one browser window can only be logged in as one user.)
+
+**Step 10. Chat**
+
+1. In Alice's window, click **Bob** in the chat list. His status shows **online**.
+2. Type a message and press **Enter** (on a phone, tap the green ➤ button).
+3. It appears instantly in Bob's window with an **unread badge** in his list.
+4. Watch the ticks in Alice's window: **✓ grey** → **✓✓ grey** (delivered) → **✓✓ blue** once Bob opens the chat.
+5. While Bob types, Alice sees **typing…**
+
+**Step 11. Make a call**
+
+1. In an open chat, click the **camera icon** (video call) or **phone icon** (voice call) at the top right.
+2. The browser asks for camera/microphone permission → **Allow**.
+3. The other person gets an incoming-call popup → green button to **accept**, red to **decline**.
+4. During the call: **mic** button = mute, **camera** button = camera on/off, **red** button = hang up. The small line under the name shows connection quality (e.g. `Direct (LAN) · ping 2 ms`).
+
+> No webcam on this PC? See [§10](#10-testing-calls-locally) for a Chrome shortcut with a fake camera, and how to test from your phone.
+
+**Step 12. Other things you can do**
+
+- **Search** people with the search box. **Filter** with *All / Unread / Online*.
+- **Collapse the chat list** on desktop with the sidebar button in the chat header.
+- **Emoji**: smiley button next to the message box.
+- **Logout**: ⋮ menu at the top of the chat list (or the exit icon on the far left on desktop).
+
+### Part D — Updating later
+
+When you pull new code:
+
+```bash
+git pull
+composer install
+php artisan migrate
+```
+
+Then **restart `php artisan chat:serve`** (Ctrl+C, run it again) and refresh the browser with **Ctrl+F5**.
+
+Something not working? See [§11 Troubleshooting](#11-troubleshooting).
